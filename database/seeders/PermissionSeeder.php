@@ -324,7 +324,7 @@ class PermissionSeeder extends Seeder
         // Create all permissions
         foreach ($permissions as $module => $modulePermissions) {
             foreach ($modulePermissions as $permission) {
-                Permission::firstOrCreate([
+                Permission::updateOrCreate([
                     'name' => $permission,
                     'guard_name' => 'web',
                     'module' => $module,
@@ -339,21 +339,21 @@ class PermissionSeeder extends Seeder
     private function createDefaultRoles()
     {
         // Super Admin - has all permissions
-        $superAdmin = Role::firstOrCreate([
+        $superAdmin = Role::updateOrCreate([
             'name' => 'super-admin',
             'guard_name' => 'web'
         ]);
         $superAdmin->givePermissionTo(Permission::all());
 
         // Admin - give admin all permissions as per requirements
-        $admin = Role::firstOrCreate([
+        $admin = Role::updateOrCreate([
             'name' => 'admin',
             'guard_name' => 'web'
         ]);
         $admin->syncPermissions(Permission::all());
 
         // Manager - has management permissions
-        $manager = Role::firstOrCreate([
+        $manager = Role::updateOrCreate([
             'name' => 'manager',
             'guard_name' => 'web'
         ]);
@@ -369,7 +369,7 @@ class PermissionSeeder extends Seeder
         $manager->givePermissionTo($managerPermissions);
 
         // Staff - has basic operational permissions
-        $staff = Role::firstOrCreate([
+        $staff = Role::updateOrCreate([
             'name' => 'staff',
             'guard_name' => 'web'
         ]);
@@ -383,7 +383,7 @@ class PermissionSeeder extends Seeder
         $staff->givePermissionTo($staffPermissions);
 
         // Seller - has seller specific permissions
-        $seller = Role::firstOrCreate([
+        $seller = Role::updateOrCreate([
             'name' => 'seller',
             'guard_name' => 'web'
         ]);
@@ -412,7 +412,7 @@ class PermissionSeeder extends Seeder
         $seller->givePermissionTo($sellerPermissions);
 
         // Basic User - minimal permissions
-        $user = Role::firstOrCreate([
+        $user = Role::updateOrCreate([
             'name' => 'user',
             'guard_name' => 'web'
         ]);
@@ -422,26 +422,26 @@ class PermissionSeeder extends Seeder
         ])->get();
         $user->givePermissionTo($userPermissions);
 
-        $customer = Role::firstOrCreate([
+        $customer = Role::updateOrCreate([
             'name' => 'customer',
             'guard_name' => 'web'
         ]);
-        $customerPermissions = Permission::whereIn('name', ['view-user-profile','edit-user-profile']);
+        $customerPermissions = Permission::whereIn('name', ['view-user-profile','edit-user-profile'])->get();
         $customer->givePermissionTo($customerPermissions);
-        $delivery = Role::firstOrCreate([
+        $delivery = Role::updateOrCreate([
             'name' => 'delivery',
             'guard_name' => 'web'
         ]);
         $deliveryPermissions = Permission::whereIn('name', ['view-user-profile','edit-user-profile']);
         $delivery->givePermissionTo($deliveryPermissions);
-        $warehousemanager = Role::firstOrCreate([
+        $warehousemanager = Role::updateOrCreate([
             'name' => 'warehouse_manager',
             'guard_name' => 'web'
         ]);
         $warehousemanagerPermissions = Permission::whereIn('name', ['view-user-profile','edit-user-profile','view-warehouse']);
         $warehousemanager->givePermissionTo($warehousemanagerPermissions);
 
-        $storekeeper = Role::firstOrCreate([
+        $storekeeper = Role::updateOrCreate([
             'name' => 'store_keeper',
             'guard_name' => 'web'
 
@@ -449,7 +449,7 @@ class PermissionSeeder extends Seeder
         $storekeeperPermissions = Permission::whereIn('name', ['view-user-profile','edit-user-profile','view-warehouse']);
         $storekeeper->givePermissionTo($storekeeperPermissions);
 
-        $record_keeper = Role::firstOrCreate([
+        $record_keeper = Role::updateOrCreate([
             'name' => 'record_keeper',
             'guard_name' => 'web'
 
@@ -457,7 +457,7 @@ class PermissionSeeder extends Seeder
         $record_keeper->givePermissionTo($storekeeperPermissions);
 
 
-        $warehouse_clerk = Role::firstOrCreate([
+        $warehouse_clerk = Role::updateOrCreate([
             'name' => 'clerk',
             'guard_name' => 'web'
 
@@ -465,20 +465,20 @@ class PermissionSeeder extends Seeder
         $warehouse_clerk->givePermissionTo($storekeeperPermissions);
 
 
-        $loader = Role::firstOrCreate([
+        $loader = Role::updateOrCreate([
             'name' => 'loader',
             'guard_name' => 'web'
         ]);
         $loader->givePermissionTo($storekeeperPermissions);
 
 
-        $storeManager= Role::firstOrCreate([
+        $storeManager= Role::updateOrCreate([
             'name' => 'store_manager',
             'guard_name' => 'web'
         ]);
         $storeManager->givePermissionTo($warehousemanagerPermissions);
 
-        $assistantstoreManager= Role::firstOrCreate([
+        $assistantstoreManager= Role::updateOrCreate([
             'name' => 'assistant_store_manager',
             'guard_name' => 'web'
         ]);

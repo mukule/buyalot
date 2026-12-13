@@ -137,7 +137,7 @@ const paginationLinks = computed(() => props.products?.links ?? []);
         <section class="mt-4 mb-4 flex flex-col gap-6">
             <!-- Banner -->
             <div class="relative w-full overflow-hidden rounded-sm">
-                <img src="/bianlina1.png" alt="Category banner" class="h-auto w-full object-cover" loading="lazy" />
+                <img src="/bianlina1.png" :alt="`${props.category.name} at Bianlina`" class="h-auto w-full object-cover" fetchpriority="high" />
             </div>
 
             <!-- Breadcrumb -->
@@ -155,9 +155,10 @@ const paginationLinks = computed(() => props.products?.links ?? []);
                 </ol>
             </nav>
 
-            <!-- Mobile Filter Button -->
-            <div class="flex justify-end lg:hidden">
-                <button @click="showFilters = true" class="flex items-center gap-1 rounded border px-3 py-1 text-sm text-gray-700 hover:bg-gray-100">
+            <!-- Page heading (the page's single H1, matched to the category keyword) + mobile filter button -->
+            <div class="flex items-center justify-between gap-3">
+                <h1 class="text-xl font-bold text-gray-800 md:text-2xl">{{ props.category.name }}</h1>
+                <button @click="showFilters = true" class="flex items-center gap-1 rounded border px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 lg:hidden">
                     <Filter class="h-4 w-4" /> Filters
                 </button>
             </div>

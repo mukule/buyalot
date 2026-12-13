@@ -52,6 +52,12 @@
         @routes
         @vite(['resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
         @inertiaHead
+        {{-- SSR down or disabled: render the storefront's SEO tags here so crawlers never
+             receive a page without a title/description/canonical. $__inertiaSsrResponse is
+             set by @inertiaHead above. --}}
+        @if (empty($__inertiaSsrResponse) && isset($page['props']['seo']))
+            @include('partials.seo-head', ['seo' => $page['props']['seo']])
+        @endif
     </head>
     <body class="font-sans antialiased">
         @inertia

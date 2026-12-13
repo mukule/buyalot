@@ -59,6 +59,8 @@ const filteredCategories = categories.filter(
 <template>
     <MainLayout>
         <SeoHead :seo="($page.props as any).seo" />
+        <!-- The homepage's H1 for search engines and screen readers; the hero banner carries the visual heading. -->
+        <h1 class="sr-only">{{ ($page.props as any).seo?.title ?? 'Bianlina — Online Shopping in Kenya' }}</h1>
         <!-- Row 1: Sidebar + Banner -->
         <section class="mt-4 mb-4 flex flex-col gap-4 lg:flex-row lg:items-stretch lg:h-[450px]">
 
