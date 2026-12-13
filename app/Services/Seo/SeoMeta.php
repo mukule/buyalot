@@ -81,43 +81,67 @@ class SeoMeta
 
         $variants = collect($productData['variants'] ?? []);
         $prices   = $variants->pluck('final_price')->filter(fn ($p) => $p !== null && $p > 0);
-        $inStock  = $variants->sum('stock') > 0;
+        // Distinct prices: variants that all cost the same are one exact price, not a range.
+        $distinctPrices = $prices->map(fn ($p) => round((float) $p, 2))->unique()->values();
+
+        $isCar   = in_array('cars', $productData['marketplaces'] ?? [], true);
+        $attrs   = $productData['attributes'] ?? [];
+        $vehicle = ! empty($productData['is_vehicle']);
+
+        // Vehicles carry no stock count; their availability comes from the listing status.
+        $availability = $vehicle
+            ? match ($productData['listing_status'] ?? null) {
+                Product::LISTING_SOLD     => 'https://schema.org/SoldOut',
+                Product::LISTING_RESERVED => 'https://schema.org/LimitedAvailability',
+                default                   => 'https://schema.org/InStock',
+            }
+            : ($variants->sum('stock') > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock');
+
+        // Marketplace cars may be used ("Foreign Used", "Locally Used"); store stock is new.
+        $condition = ($isCar && isset($attrs['condition']) && ! Str::contains(Str::lower((string) $attrs['condition']), 'new'))
+            ? 'https://schema.org/UsedCondition'
+            : 'https://schema.org/NewCondition';
 
         $ratings = ProductReview::where('product_id', $product->id)
             ->selectRaw('COUNT(*) as c, AVG(rating) as a')
             ->first();
 
-        $offer = $prices->isEmpty() ? null : (
-            $prices->count() > 1
+        $currency = config('payment.default_currency', 'KES');
+        $offer = $distinctPrices->isEmpty() ? null : (
+            $distinctPrices->count() > 1
                 ? [
                     '@type'         => 'AggregateOffer',
-                    'priceCurrency' => config('payment.default_currency', 'KES'),
-                    'lowPrice'      => (string) $prices->min(),
-                    'highPrice'     => (string) $prices->max(),
+                    'priceCurrency' => $currency,
+                    'lowPrice'      => (string) $distinctPrices->min(),
+                    'highPrice'     => (string) $distinctPrices->max(),
                     'offerCount'    => $prices->count(),
-                    'availability'  => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                    'availability'  => $availability,
+                    'itemCondition' => $condition,
                     'url'           => $url,
                 ]
+                // A single exact price is what Google merchant listings (free Shopping listings) require.
                 : [
                     '@type'         => 'Offer',
-                    'priceCurrency' => config('payment.default_currency', 'KES'),
-                    'price'         => (string) $prices->first(),
-                    'availability'  => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-                    'itemCondition' => 'https://schema.org/NewCondition',
+                    'priceCurrency' => $currency,
+                    'price'         => (string) $distinctPrices->first(),
+                    'availability'  => $availability,
+                    'itemCondition' => $condition,
                     'url'           => $url,
                     'seller'        => ['@type' => 'Organization', 'name' => self::siteName()],
                 ]
         );
 
-        $isCar = in_array('cars', $productData['marketplaces'] ?? [], true);
-        $attrs = $productData['attributes'] ?? [];
+        // Structured data may carry the full description (Google reads up to 5,000 characters);
+        // the 155-character cut above is only for the search-result snippet.
+        $schemaDescription = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($product->description ?? ''))), 5000, '')
+            ?: $plainDescription;
 
         $schema = array_filter([
             '@context'    => 'https://schema.org',
             '@type'       => $isCar ? ['Product', 'Car'] : 'Product',
             '@id'         => "{$url}#product",
             'name'        => $product->name,
-            'description' => $plainDescription,
+            'description' => $schemaDescription,
             'image'       => $images ?: ($image ? [$image] : null),
             'sku'         => $variants->first()['sku'] ?? null,
             'brand'       => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
