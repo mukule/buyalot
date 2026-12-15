@@ -206,9 +206,15 @@ const save = () => {
 </script>
 
 <template>
+  <Teleport to="body">
     <Transition name="fade">
-        <div v-if="open" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4" @click.self="emit('close')">
-            <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-3 shadow-xl">
+        <div
+            v-if="open"
+            class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
+            style="position: fixed; inset: 0"
+            @click.self="emit('close')"
+        >
+            <div class="w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-3 shadow-xl" style="max-height: 90vh; max-width: min(42rem, 100%)">
                 <div class="mb-2 flex items-center justify-between">
                     <h3 class="flex items-center gap-2 text-sm font-semibold text-gray-800">
                         <SquareDashedMousePointer class="h-4 w-4 text-primary" /> Blur number plate / sensitive area
@@ -232,7 +238,11 @@ const save = () => {
                 <p v-if="detectMsg" class="mb-2 text-xs font-medium text-primary">{{ detectMsg }}</p>
 
                 <div ref="wrap" class="relative mx-auto w-fit max-w-full overflow-hidden rounded-lg bg-gray-100">
-                    <canvas ref="base" class="block h-auto max-h-[50vh] w-auto max-w-full"></canvas>
+                    <canvas
+                        ref="base"
+                        class="block"
+                        style="width: auto; height: auto; max-width: 100%; max-height: calc(90vh - 11rem)"
+                    ></canvas>
                     <canvas
                         ref="overlay"
                         class="absolute inset-0 h-full w-full cursor-crosshair touch-none"
@@ -269,6 +279,7 @@ const save = () => {
             </div>
         </div>
     </Transition>
+  </Teleport>
 </template>
 
 <style scoped>
