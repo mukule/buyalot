@@ -10,7 +10,7 @@
  * for that integration.
  */
 import { Eraser, Loader2, ScanLine, SquareDashedMousePointer, X } from 'lucide-vue-next';
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 
 const props = defineProps<{ open: boolean; src: string; filename?: string }>();
 const emit = defineEmits<{ (e: 'close'): void; (e: 'save', file: File): void }>();
@@ -18,6 +18,32 @@ const emit = defineEmits<{ (e: 'close'): void; (e: 'save', file: File): void }>(
 const base = ref<HTMLCanvasElement | null>(null);   // full-res image + baked blurs
 const overlay = ref<HTMLCanvasElement | null>(null); // selection rectangle
 const wrap = ref<HTMLDivElement | null>(null);
+const head = ref<HTMLDivElement | null>(null);
+const foot = ref<HTMLDivElement | null>(null);
+
+// Fixed modal spacing, honoured whatever the image size.
+const PAD_Y = 48; // viewport gap above and below the modal
+const PAD_X = 16;
+const CARD_PAD = 12;
+const CARD_MAX_W = 672;
+
+// Displayed (CSS) size of the image, computed to fit the available space.
+const disp = reactive({ w: 0, h: 0 });
+
+const fit = () => {
+    const c = base.value;
+    if (!c || !c.width || !c.height) return;
+    const chrome = (head.value?.offsetHeight ?? 0) + (foot.value?.offsetHeight ?? 0) + 12; // + footer margin
+    const availW = Math.min(CARD_MAX_W, window.innerWidth - PAD_X * 2) - CARD_PAD * 2;
+    const availH = window.innerHeight - PAD_Y * 2 - CARD_PAD * 2 - chrome;
+    const scale = Math.min(availW / c.width, Math.max(80, availH) / c.height, 1);
+    disp.w = Math.floor(c.width * scale);
+    disp.h = Math.floor(c.height * scale);
+};
+
+const onResize = () => fit();
+onMounted(() => window.addEventListener('resize', onResize));
+onBeforeUnmount(() => window.removeEventListener('resize', onResize));
 const loading = ref(false);
 const hasSelection = ref(false);
 const blurCount = ref(0);
@@ -30,6 +56,8 @@ let startY = 0;
 
 const load = () => {
     loading.value = true;
+    disp.w = 320; // placeholder box while the image loads
+    disp.h = 200;
     blurCount.value = 0;
     hasSelection.value = false;
     const img = new Image();
@@ -45,6 +73,7 @@ const load = () => {
         }
         base.value?.getContext('2d')?.drawImage(img, 0, 0, w, h);
         loading.value = false;
+        nextTick(fit);
     };
     img.onerror = () => (loading.value = false);
     img.src = props.src;
@@ -131,6 +160,7 @@ const applyBlur = () => {
 // Auto-detect plate(s) via the ANPR model and blur them.
 const detecting = ref(false);
 const detectMsg = ref('');
+watch(detectMsg, () => nextTick(fit)); // message line changes the space left for the image
 
 const getCookie = (name: string): string => {
     const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
@@ -210,11 +240,15 @@ const save = () => {
     <Transition name="fade">
         <div
             v-if="open"
-            class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
-            style="position: fixed; inset: 0"
+            class="fixed inset-0 z-[100] flex items-center justify-center bg-black/80"
+            :style="{ position: 'fixed', inset: '0', padding: `${PAD_Y}px ${PAD_X}px` }"
             @click.self="emit('close')"
         >
-            <div class="w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-3 shadow-xl" style="max-height: 90vh; max-width: min(42rem, 100%)">
+            <div
+                class="flex w-full flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+                :style="{ maxWidth: `${CARD_MAX_W}px`, maxHeight: '100%', padding: `${CARD_PAD}px` }"
+            >
+              <div ref="head">
                 <div class="mb-2 flex items-center justify-between">
                     <h3 class="flex items-center gap-2 text-sm font-semibold text-gray-800">
                         <SquareDashedMousePointer class="h-4 w-4 text-primary" /> Blur number plate / sensitive area
@@ -236,13 +270,14 @@ const save = () => {
                     </button>
                 </div>
                 <p v-if="detectMsg" class="mb-2 text-xs font-medium text-primary">{{ detectMsg }}</p>
+              </div>
 
-                <div ref="wrap" class="relative mx-auto w-fit max-w-full overflow-hidden rounded-lg bg-gray-100">
-                    <canvas
-                        ref="base"
-                        class="block"
-                        style="width: auto; height: auto; max-width: 100%; max-height: calc(90vh - 11rem)"
-                    ></canvas>
+                <div
+                    ref="wrap"
+                    class="relative mx-auto shrink-0 overflow-hidden rounded-lg bg-gray-100"
+                    :style="{ width: `${disp.w}px`, height: `${disp.h}px` }"
+                >
+                    <canvas ref="base" class="block h-full w-full"></canvas>
                     <canvas
                         ref="overlay"
                         class="absolute inset-0 h-full w-full cursor-crosshair touch-none"
@@ -256,7 +291,7 @@ const save = () => {
                     </div>
                 </div>
 
-                <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <div ref="foot" class="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs text-gray-500">{{ blurCount }} area(s) blurred</span>
                     <div class="flex gap-2">
                         <button
