@@ -69,6 +69,14 @@ class HomeController extends Controller
         return redirect()->route('marketplace.show', $vertical);
     }
 
+    // The home page is "All Products": navigating back here (logo, Home link,
+    // back button) switches the marketplace back to All Products.
+    $default = config('marketplace.default');
+    if ($vertical !== $default) {
+        \Illuminate\Support\Facades\Cookie::queue('marketplace_vertical', $default, 525600);
+        $request->cookies->set('marketplace_vertical', $default);
+    }
+
     // 1. Light queries
     $categories = \App\Models\Category::query()
         ->select('id', 'name', 'slug')
@@ -353,12 +361,25 @@ protected function marketplaceSellerCard(Product $product): array
 public function category(string $slug)
 {
     // Cache category + children for 30 minutes
-    $category = Cache::remember("category_{$slug}", now()->addMinutes(30), function () use ($slug) {
+    $category = Cache::remember("category_v2_{$slug}", now()->addMinutes(30), function () use ($slug) {
         return Category::with(['children' => fn($q) => $q->active()->select('id', 'name', 'slug', 'parent_id')])
-            ->select('id', 'name', 'slug')
+            ->select('id', 'name', 'slug', 'parent_id')
             ->where('slug', $slug)
             ->firstOrFail();
     });
+
+    // Categories owned by a marketplace vertical (e.g. Cars & Motors) are browsed
+    // on that vertical's page, which has the right filters (make, model, year…)
+    // instead of the generic brand/price filters.
+    $hierarchySlugs = collect($category->getHierarchy())->pluck('slug');
+    foreach (config('marketplace.verticals', []) as $key => $vertical) {
+        if (($vertical['type'] ?? 'ecommerce') === 'ecommerce') {
+            continue;
+        }
+        if ($hierarchySlugs->intersect($vertical['category_slugs'] ?? [])->isNotEmpty()) {
+            return redirect()->route('marketplace.show', $key);
+        }
+    }
 
     // Get all category IDs (including subcategories)
     $categoryIds = $category->getAllCategoryIds()->toArray();

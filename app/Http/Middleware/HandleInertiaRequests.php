@@ -90,8 +90,13 @@ class HandleInertiaRequests extends Middleware
 
             // Marketplace verticals: the active vertical (cookie-persisted, defaults
             // to ecommerce) plus the public list of verticals for the switcher/picker.
-            'marketplace' => [
-                'active'    => $request->cookie('marketplace_vertical', config('marketplace.default')),
+            // Lazy so a controller can change the active vertical for this
+            // request (e.g. home resets it to "All Products").
+            'marketplace' => fn () => [
+                // Unknown values (e.g. an old encrypted cookie) fall back to the default.
+                'active'    => array_key_exists((string) $request->cookie('marketplace_vertical'), config('marketplace.verticals', []))
+                    ? $request->cookie('marketplace_vertical')
+                    : config('marketplace.default'),
                 'verticals' => collect(config('marketplace.verticals', []))
                     ->map(fn ($v) => [
                         'key'     => $v['key'],

@@ -10,6 +10,7 @@ import SeoHead from '@/components/SeoHead.vue';
 import { campaignHref, toSimplifiedProduct, type CampaignSummary } from '@/lib/products';
 import type { PageProps as InertiaPageProps } from '@inertiajs/core';
 import { usePage } from '@inertiajs/vue3';
+import { onMounted } from 'vue';
 import type { Brand, Category, SimplifiedProduct } from '@/types';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -42,6 +43,20 @@ const campaignSections   = page.props.campaignSections   ?? [];
 const promotions = (page.props.promotions?.length ?? 0) > 0
     ? page.props.promotions!
     : DEFAULT_PROMOTIONS;
+
+// ─── Marketplace reset ────────────────────────────────────────────────────────
+// The home page is "All Products". The server resets the marketplace cookie when
+// it renders home, but the browser Back button restores this page from history
+// without a request — so reset it here too, on every mount.
+onMounted(() => {
+    const defaultKey = 'ecommerce';
+    const current = document.cookie.match(/(?:^|;\s*)marketplace_vertical=([^;]*)/)?.[1];
+    if (current !== defaultKey) {
+        document.cookie = `marketplace_vertical=${defaultKey}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    }
+    const mp = (page.props as any).marketplace;
+    if (mp && mp.active !== defaultKey) mp.active = defaultKey;
+});
 
 // ─── Products ─────────────────────────────────────────────────────────────────
 const simplifiedProductsByCategory: Record<number, SimplifiedProduct[]> = Object.fromEntries(

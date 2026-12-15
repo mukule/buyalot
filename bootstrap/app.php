@@ -27,7 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         //$middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'wishlist_token']);
+        // marketplace_vertical is a non-sensitive key (validated against config) that
+        // the home page resets client-side, so it must stay readable/writable from JS.
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'wishlist_token', 'marketplace_vertical']);
 
         $middleware->web(append: [
             HandleAppearance::class,
