@@ -208,7 +208,7 @@ const save = () => {
 <template>
     <Transition name="fade">
         <div v-if="open" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4" @click.self="emit('close')">
-            <div class="w-full max-w-2xl rounded-xl bg-white p-3 shadow-xl">
+            <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-3 shadow-xl">
                 <div class="mb-2 flex items-center justify-between">
                     <h3 class="flex items-center gap-2 text-sm font-semibold text-gray-800">
                         <SquareDashedMousePointer class="h-4 w-4 text-primary" /> Blur number plate / sensitive area
@@ -231,11 +231,11 @@ const save = () => {
                 </div>
                 <p v-if="detectMsg" class="mb-2 text-xs font-medium text-primary">{{ detectMsg }}</p>
 
-                <div ref="wrap" class="relative w-full overflow-hidden rounded-lg bg-gray-100">
-                    <canvas ref="base" class="block w-full"></canvas>
+                <div ref="wrap" class="relative mx-auto w-fit max-w-full overflow-hidden rounded-lg bg-gray-100">
+                    <canvas ref="base" class="block h-auto max-h-[50vh] w-auto max-w-full"></canvas>
                     <canvas
                         ref="overlay"
-                        class="absolute inset-0 w-full cursor-crosshair touch-none"
+                        class="absolute inset-0 h-full w-full cursor-crosshair touch-none"
                         @pointerdown="onDown"
                         @pointermove="onMove"
                         @pointerup="onUp"

@@ -27,12 +27,8 @@ const toggleExpand = (event: MouseEvent) => {
 
 const handleSelect = (event: MouseEvent) => {
     event.stopPropagation();
-    if (isLeaf.value) {
-        emit('select', props.category.id);
-    } else {
-        // If not leaf, expand/collapse instead
-        expanded.value = !expanded.value;
-    }
+    // Any category (parent or sub-category) can be selected; use the chevron to expand.
+    emit('select', props.category.id);
 };
 
 // Computed properties
@@ -49,12 +45,17 @@ const isLeaf = computed(() => {
     <li class="px-3 py-1">
         <div
             class="flex cursor-pointer items-center justify-between rounded-md px-2 py-1 transition"
-            :class="[isLeaf ? 'hover:bg-gray-100' : 'hover:bg-primary/5', selected === category.id ? 'bg-primary/10 font-medium text-primary' : '']"
+            :class="['hover:bg-gray-100', selected === category.id ? 'bg-primary/10 font-medium text-primary' : '']"
             @click="handleSelect"
         >
             <div class="flex items-center gap-2">
-                <!-- Expand/collapse icon for non-leaf categories -->
-                <span v-if="hasChildren" class="flex h-5 w-5 items-center justify-center text-gray-500">
+                <!-- Expand/collapse toggle for parent categories -->
+                <span
+                    v-if="hasChildren"
+                    class="flex h-5 w-5 items-center justify-center rounded text-gray-500 hover:bg-gray-200"
+                    title="Show sub-categories"
+                    @click="toggleExpand"
+                >
                     <svg v-if="expanded" class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
                     </svg>
@@ -67,7 +68,7 @@ const isLeaf = computed(() => {
                 <span v-if="isLeaf" class="h-2 w-2 rounded-full bg-green-500"></span>
 
                 <!-- Category name -->
-                <span :class="{ 'text-gray-400': !isLeaf }">
+                <span :class="{ 'font-medium text-gray-700': !isLeaf && selected !== category.id }">
                     {{ category.name }}
                 </span>
 
@@ -78,7 +79,7 @@ const isLeaf = computed(() => {
             </div>
 
             <!-- Selection indicator -->
-            <span v-if="selected === category.id && isLeaf" class="text-green-500"> ✓ </span>
+            <span v-if="selected === category.id" class="text-green-500"> ✓ </span>
         </div>
 
         <!-- Children (only for non-leaf categories) -->

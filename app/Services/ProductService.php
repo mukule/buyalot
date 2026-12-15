@@ -96,14 +96,11 @@ protected function handleStep1(array $data, ?User $user, ?array $images, ?Produc
     $this->validateStep1($data);
     $this->applyMetadata($data);
 
-    // 🔹 Leaf category check
-    if (!empty($data['category_id'])) {
-        $category = Category::withCount('children')->find($data['category_id']);
-        if (!$category || $category->children_count > 0) {
-            throw ValidationException::withMessages([
-                'category_id' => 'Invalid Category, Select the Deepest Sub Category.',
-            ]);
-        }
+    // 🔹 Category must exist (parent or sub-category are both allowed)
+    if (!empty($data['category_id']) && !Category::whereKey($data['category_id'])->exists()) {
+        throw ValidationException::withMessages([
+            'category_id' => 'Invalid Category.',
+        ]);
     }
 
     // FIX: Use withoutGlobalScopes() to find by ID
